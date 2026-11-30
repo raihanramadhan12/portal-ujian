@@ -89,7 +89,8 @@
       line-height: 1.55;
     }
 
-    input[type="url"] {
+    input[type="url"],
+    input[type="password"] {
       width: 100%;
       padding: 11px 12px;
       border-radius: 8px;
@@ -102,7 +103,8 @@
       user-select: text;
     }
 
-    input[type="url"]:focus {
+    input[type="url"]:focus,
+    input[type="password"]:focus {
       outline: 2px solid #3b82f6;
       border-color: transparent;
     }
@@ -121,11 +123,27 @@
 
     button:active { transform: scale(0.98); }
     .btn-danger { background: #dc2626; }
+    .btn-unlock { background: #16a34a; margin-top: 8px; }
+
+    .supervisor-box {
+      margin-top: 14px;
+      padding-top: 14px;
+      border-top: 1px solid rgba(254, 202, 202, 0.25);
+      text-align: left;
+    }
+
+    .supervisor-label {
+      display: block;
+      font-size: 12px;
+      font-weight: 600;
+      color: #fecaca;
+      margin-bottom: 6px;
+    }
 
     .error-text {
       color: #fca5a5;
       font-size: 12px;
-      margin-top: 10px;
+      margin-top: 8px;
       margin-bottom: 0;
       display: none;
     }
@@ -174,6 +192,18 @@
         Total Pelanggaran: <span id="violation-count">0</span> / <span id="max-limit">3</span>
       </p>
       <button id="resume-btn" class="btn-danger" onclick="kembaliKeUjian()">Kembali ke Ujian</button>
+
+      <div class="supervisor-box">
+        <label class="supervisor-label" for="pin-pengawas">Buka Kunci / Reset Pelanggaran (Khusus Pengawas)</label>
+        <input
+          id="pin-pengawas"
+          type="password"
+          placeholder="Masukkan PIN Pengawas"
+          autocomplete="off"
+        />
+        <button type="button" class="btn-unlock" onclick="bukaKunciPengawas()">Buka Kunci dengan PIN</button>
+        <p id="pin-error" class="error-text"></p>
+      </div>
     </div>
   </div>
 
@@ -191,8 +221,9 @@
 
   <script>
     // ================= KONFIGURASI UTAMA =================
-    const DURASI_MENIT = 60;      // Durasi ujian per sesi (menit)
-    const MAKS_PELANGGARAN = 3;   // Batas pelanggaran sebelum dikunci permanen
+    const DURASI_MENIT = 60;          // Durasi ujian per sesi (menit)
+    const MAKS_PELANGGARAN = 3;       // Batas pelanggaran sebelum dikunci permanen
+    const PIN_PENGAWAS = "123456";    // Ganti dengan PIN rahasia pengawas
     const STORAGE_PREFIX = "portal_ujian_v1_";
     // =====================================================
 
@@ -229,7 +260,6 @@
       urlObj.pathname = cleanPath;
       urlObj.searchParams.set("embedded", "true");
 
-      // Ekstrak ID unik form untuk kunci localStorage
       const matchId = cleanPath.match(/\/forms\/(?:d\/e\/|d\/)([^/]+)/);
       const formId = matchId ? matchId[1] : btoa(cleanPath).slice(0, 24);
 
@@ -283,6 +313,20 @@
       document.getElementById("timer-display").textContent = `${menit}:${detik}`;
     }
 
+    function pastikanIframeAda() {
+      let frame = document.getElementById("exam-frame");
+      if (!frame) {
+        frame = document.createElement("iframe");
+        frame.id = "exam-frame";
+        frame.title = "Formulir Ujian";
+        document.body.appendChild(frame);
+      }
+      if (embedUrlAktif && frame.src !== embedUrlAktif) {
+        frame.src = embedUrlAktif;
+      }
+      return frame;
+    }
+
     function mulaiUjianMandiri() {
       const rawLink = document.getElementById("input-link").value;
       const errEl = document.getElementById("link-error");
@@ -328,14 +372,11 @@
     }
 
     function aktifkanTampilanUjian() {
-      const frame = document.getElementById("exam-frame");
-      if (frame && frame.src !== embedUrlAktif) {
-        frame.src = embedUrlAktif;
-      }
+      const frame = pastikanIframeAda();
       document.getElementById("start-screen").style.display = "none";
       document.getElementById("violation-screen").style.display = "none";
       document.getElementById("top-bar").style.display = "flex";
-      if (frame) frame.style.display = "block";
+      frame.style.display = "block";
       ujianAktif = true;
     }
 
@@ -376,8 +417,8 @@
       if (sesiTerkunci || jumlahPelanggaran >= MAKS_PELANGGARAN) return;
       mintaFullscreen();
       document.getElementById("violation-screen").style.display = "none";
-      const frame = document.getElementById("exam-frame");
-      if (frame) frame.style.display = "block";
+      const frame = pastikanIframeAda();
+      frame.style.display = "block";
     }
 
     function kunciPermanen(pesan) {
@@ -401,7 +442,42 @@
       document.getElementById("violation-screen").style.display = "flex";
     }
 
-    // Pulihkan otomatis jika halaman di-refresh saat ujian sudah berjalan
+    function bukaKunciPengawas() {
+      const inputPin = document.getElementById("pin-pengawas");
+      const pinErr = document.getElementById("pin-error");
+
+      if (inputPin.value.trim() !== PIN_PENGAWAS) {
+        pinErr.textContent = "PIN pengawas salah.";
+        pinErr.style.display = "block";
+        return;
+      }
+
+      // Jika waktu sudah habis, beri tambahan durasi default dari saat dibuka
+      if (sisaDetik <= 0) {
+        waktuBerakhirMs = Date.now() + DURASI_MENIT * 60 * 1000;
+        sisaDetik = DURASI_MENIT * 60;
+      }
+
+      pinErr.style.display = "none";
+      inputPin.value = "";
+      jumlahPelanggaran = 0;
+      sesiTerkunci = false;
+      perbaruiTampilanAngka();
+      simpanState();
+
+      const btn = document.getElementById("resume-btn");
+      btn.textContent = "Kembali ke Ujian";
+      btn.disabled = false;
+      btn.style.opacity = "1";
+
+      cooldownDeteksi = true;
+      setTimeout(() => { cooldownDeteksi = false; }, 1500);
+
+      mintaFullscreen();
+      aktifkanTampilanUjian();
+      mulaiTimer();
+    }
+
     window.addEventListener("DOMContentLoaded", () => {
       try {
         const lastKey = localStorage.getItem(STORAGE_PREFIX + "last_key");
@@ -426,7 +502,6 @@
           return;
         }
 
-        // Hitung refresh halaman sebagai pelanggaran jika sesi sedang aktif
         aktifkanTampilanUjian();
         mulaiTimer();
         catatPelanggaran("Halaman dimuat ulang (refresh) saat sesi ujian berlangsung.");
