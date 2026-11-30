@@ -10,8 +10,6 @@
       margin: 0;
       padding: 0;
       font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-      -webkit-user-select: none;
-      user-select: none;
     }
 
     body, html {
@@ -61,10 +59,6 @@
       color: #f8fafc;
       border: 1px solid #475569;
       white-space: nowrap;
-    }
-
-    .btn-switch:hover {
-      background: #475569;
     }
 
     .overlay {
@@ -145,8 +139,6 @@
       color: #f8fafc;
       font-size: 13px;
       margin-bottom: 12px;
-      -webkit-user-select: text;
-      user-select: text;
     }
 
     input[type="url"]:focus,
@@ -203,15 +195,15 @@
     }
   </style>
 </head>
-<body oncontextmenu="return false;">
+<body>
 
-  <!-- LAYAR AWAL: TEMPEL LINK MANDIRI -->
+  <!-- LAYAR AWAL -->
   <div id="start-screen" class="overlay">
     <div class="card">
       <div class="school-tag">SMK Al-Muhajirin</div>
       <h1>Portal Ujian Mandiri</h1>
       <div class="creator-text">Pembuat: <strong>Raihan Ramadhan</strong></div>
-      <p>Tempelkan link Google Forms yang diberikan pengawas, lalu mulai ujian dalam mode layar penuh.</p>
+      <p>Tempelkan link Google Forms yang diberikan pengawas, lalu mulai ujian.</p>
 
       <input
         id="input-link"
@@ -221,12 +213,12 @@
       />
 
       <ul>
-        <li>Aktifkan mode <b>Jangan Ganggu (Do Not Disturb)</b> sebelum mulai.</li>
+        <li>Klik <b>Berikutnya</b> dan <i>scroll</i> soal di form tidak dihitung pelanggaran.</li>
         <li>Pindah tab atau keluar dari aplikasi/browser akan dicatat otomatis.</li>
-        <li>Jumlah pelanggaran dan sisa waktu tersimpan otomatis meski halaman di-refresh.</li>
+        <li>Jumlah pelanggaran dan sisa waktu tersimpan otomatis.</li>
       </ul>
 
-      <button onclick="mulaiUjianMandiri()">Kunci & Mulai Ujian</button>
+      <button type="button" onclick="mulaiUjianMandiri()">Mulai Ujian</button>
       <p id="link-error" class="error-text"></p>
     </div>
   </div>
@@ -234,12 +226,12 @@
   <!-- LAYAR PERINGATAN / KUNCI PERMANEN -->
   <div id="violation-screen" class="overlay danger">
     <div class="card">
-      <h1>⚠️ Pelanggaran Terdeteksi!</h1>
+      <h1>Pelanggaran Terdeteksi!</h1>
       <p id="violation-msg">Anda terdeteksi berpindah tab atau meninggalkan halaman ujian.</p>
       <p style="font-weight: 700; color: #fca5a5;">
         Total Pelanggaran: <span id="violation-count">0</span> / <span id="max-limit">3</span>
       </p>
-      <button id="resume-btn" class="btn-danger" onclick="kembaliKeUjian()">Kembali ke Ujian</button>
+      <button type="button" id="resume-btn" class="btn-danger" onclick="kembaliKeUjian()">Kembali ke Ujian</button>
 
       <div class="supervisor-box">
         <label class="supervisor-label" for="pin-pengawas">Buka Kunci / Reset Pelanggaran (Khusus Pengawas)</label>
@@ -271,12 +263,10 @@
   <iframe id="exam-frame" src="" title="Formulir Ujian"></iframe>
 
   <script>
-    // ================= KONFIGURASI UTAMA =================
-    const DURASI_MENIT = 60;          // Durasi ujian per sesi (menit)
-    const MAKS_PELANGGARAN = 3;       // Batas pelanggaran sebelum dikunci permanen
-    const PIN_PENGAWAS = "123456";    // Ganti dengan PIN rahasia pengawas
-    const STORAGE_PREFIX = "portal_ujian_v1_";
-    // =====================================================
+    const DURASI_MENIT = 60;
+    const MAKS_PELANGGARAN = 3;
+    const PIN_PENGAWAS = "123456";
+    const STORAGE_PREFIX = "portal_ujian_v2_";
 
     let ujianAktif = false;
     let jumlahPelanggaran = 0;
@@ -331,9 +321,7 @@
       try {
         localStorage.setItem(storageKey, JSON.stringify(state));
         localStorage.setItem(STORAGE_PREFIX + "last_key", storageKey);
-      } catch {
-        // Abaikan jika penyimpanan penuh atau diblokir browser
-      }
+      } catch {}
     }
 
     function muatState(key) {
@@ -342,15 +330,6 @@
         return raw ? JSON.parse(raw) : null;
       } catch {
         return null;
-      }
-    }
-
-    function mintaFullscreen() {
-      const elem = document.documentElement;
-      if (elem.requestFullscreen) {
-        elem.requestFullscreen().catch(() => {});
-      } else if (elem.webkitRequestFullscreen) {
-        elem.webkitRequestFullscreen();
       }
     }
 
@@ -417,7 +396,6 @@
         return;
       }
 
-      mintaFullscreen();
       aktifkanTampilanUjian();
       mulaiTimer();
     }
@@ -468,7 +446,7 @@
       if (!ujianAktif || sesiTerkunci || cooldownDeteksi) return;
 
       cooldownDeteksi = true;
-      setTimeout(() => { cooldownDeteksi = false; }, 1800);
+      setTimeout(() => { cooldownDeteksi = false; }, 1500);
 
       jumlahPelanggaran++;
       perbaruiTampilanAngka();
@@ -486,7 +464,6 @@
 
     function kembaliKeUjian() {
       if (sesiTerkunci || jumlahPelanggaran >= MAKS_PELANGGARAN) return;
-      mintaFullscreen();
       document.getElementById("violation-screen").style.display = "none";
       const frame = pastikanIframeAda();
       frame.style.display = "block";
@@ -541,9 +518,8 @@
       btn.style.opacity = "1";
 
       cooldownDeteksi = true;
-      setTimeout(() => { cooldownDeteksi = false; }, 1800);
+      setTimeout(() => { cooldownDeteksi = false; }, 1500);
 
-      mintaFullscreen();
       aktifkanTampilanUjian();
       mulaiTimer();
     }
@@ -574,23 +550,12 @@
 
         aktifkanTampilanUjian();
         mulaiTimer();
-      } catch {
-        // Abaikan error storage
-      }
+      } catch {}
     });
 
     document.addEventListener("visibilitychange", () => {
       if (document.hidden && ujianAktif && !sesiTerkunci) {
         catatPelanggaran("Terdeteksi berpindah tab atau keluar dari halaman ujian.");
-      }
-    });
-
-    document.addEventListener("keydown", (e) => {
-      if (
-        e.key === "F12" ||
-        (e.ctrlKey && ["c", "u", "s", "p", "i", "j"].includes(e.key.toLowerCase()))
-      ) {
-        e.preventDefault();
       }
     });
   </script>
