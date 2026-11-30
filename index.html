@@ -34,6 +34,13 @@
       font-size: 12px;
     }
 
+    .top-right {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+
     .badge {
       padding: 4px 10px;
       border-radius: 999px;
@@ -43,6 +50,22 @@
 
     .badge-timer { background: #0284c7; color: #ffffff; }
     .badge-warn { background: #dc2626; color: #ffffff; }
+
+    .btn-switch {
+      width: auto;
+      padding: 5px 10px;
+      font-size: 11.5px;
+      font-weight: 700;
+      border-radius: 6px;
+      background: #334155;
+      color: #f8fafc;
+      border: 1px solid #475569;
+      white-space: nowrap;
+    }
+
+    .btn-switch:hover {
+      background: #475569;
+    }
 
     .overlay {
       position: fixed;
@@ -213,7 +236,10 @@
     <span style="font-weight: 600; color: #94a3b8; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">
       Mode Ujian Aktif
     </span>
-    <span class="badge badge-timer" id="timer-display">60:00</span>
+    <div class="top-right">
+      <span class="badge badge-timer" id="timer-display">60:00</span>
+      <button type="button" class="btn-switch" onclick="gantiLinkMapel()">Ganti Link</button>
+    </div>
   </div>
 
   <!-- FRAME GOOGLE FORMS -->
@@ -371,6 +397,26 @@
       mulaiTimer();
     }
 
+    function gantiLinkMapel() {
+      ujianAktif = false;
+      if (timerInterval) {
+        clearInterval(timerInterval);
+        timerInterval = null;
+      }
+
+      const frame = document.getElementById("exam-frame");
+      if (frame) {
+        frame.src = "";
+        frame.style.display = "none";
+      }
+
+      document.getElementById("violation-screen").style.display = "none";
+      document.getElementById("top-bar").style.display = "none";
+      document.getElementById("link-error").style.display = "none";
+      document.getElementById("input-link").value = "";
+      document.getElementById("start-screen").style.display = "flex";
+    }
+
     function aktifkanTampilanUjian() {
       const frame = pastikanIframeAda();
       document.getElementById("start-screen").style.display = "none";
@@ -452,7 +498,6 @@
         return;
       }
 
-      // Jika waktu sudah habis, beri tambahan durasi default dari saat dibuka
       if (sisaDetik <= 0) {
         waktuBerakhirMs = Date.now() + DURASI_MENIT * 60 * 1000;
         sisaDetik = DURASI_MENIT * 60;
