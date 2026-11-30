@@ -287,6 +287,7 @@
     let embedUrlAktif = null;
     let timerInterval = null;
     let cooldownDeteksi = false;
+    let blurTimer = null;
 
     document.getElementById("max-limit").textContent = MAKS_PELANGGARAN;
 
@@ -424,6 +425,10 @@
 
     function gantiLinkMapel() {
       ujianAktif = false;
+      if (blurTimer) {
+        clearTimeout(blurTimer);
+        blurTimer = null;
+      }
       if (timerInterval) {
         clearInterval(timerInterval);
         timerInterval = null;
@@ -468,7 +473,7 @@
       if (!ujianAktif || sesiTerkunci || cooldownDeteksi) return;
 
       cooldownDeteksi = true;
-      setTimeout(() => { cooldownDeteksi = false; }, 1500);
+      setTimeout(() => { cooldownDeteksi = false; }, 1800);
 
       jumlahPelanggaran++;
       perbaruiTampilanAngka();
@@ -497,6 +502,10 @@
       sesiTerkunci = true;
       simpanState();
 
+      if (blurTimer) {
+        clearTimeout(blurTimer);
+        blurTimer = null;
+      }
       if (timerInterval) clearInterval(timerInterval);
 
       document.getElementById("start-screen").style.display = "none";
@@ -541,7 +550,7 @@
       btn.style.opacity = "1";
 
       cooldownDeteksi = true;
-      setTimeout(() => { cooldownDeteksi = false; }, 1500);
+      setTimeout(() => { cooldownDeteksi = false; }, 1800);
 
       mintaFullscreen();
       aktifkanTampilanUjian();
@@ -574,27 +583,32 @@
 
         aktifkanTampilanUjian();
         mulaiTimer();
-        catatPelanggaran("Halaman dimuat ulang (refresh) saat sesi ujian berlangsung.");
       } catch {
         // Abaikan error storage
       }
     });
 
     document.addEventListener("visibilitychange", () => {
-      if (document.hidden && ujianAktif) {
+      if (document.hidden && ujianAktif && !sesiTerkunci) {
         catatPelanggaran("Terdeteksi berpindah tab atau keluar dari halaman ujian.");
       }
     });
 
     window.addEventListener("blur", () => {
-      if (ujianAktif && !sesiTerkunci) {
+      if (!ujianAktif || sesiTerkunci) return;
+      if (blurTimer) clearTimeout(blurTimer);
+
+      blurTimer = setTimeout(() => {
+        // Jika fokus sudah kembali ke halaman dalam jeda singkat, anggap bukan perpindahan jendela nyata
+        if (!ujianAktif || sesiTerkunci || document.hidden || document.hasFocus()) return;
         catatPelanggaran("Layar ujian kehilangan fokus (terdeteksi membuka jendela/aplikasi lain).");
-      }
+      }, 900);
     });
 
-    window.addEventListener("pagehide", () => {
-      if (ujianAktif && !sesiTerkunci) {
-        catatPelanggaran("Halaman ujian ditinggalkan atau ditutup.");
+    window.addEventListener("focus", () => {
+      if (blurTimer) {
+        clearTimeout(blurTimer);
+        blurTimer = null;
       }
     });
 
