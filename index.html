@@ -222,7 +222,7 @@
 
       <ul>
         <li>Aktifkan mode <b>Jangan Ganggu (Do Not Disturb)</b> sebelum mulai.</li>
-        <li>Pindah tab, buka jendela lain, keluar aplikasi, atau keluar layar penuh akan dicatat otomatis.</li>
+        <li>Pindah tab, keluar aplikasi, atau keluar layar penuh akan dicatat otomatis.</li>
         <li>Jumlah pelanggaran dan sisa waktu tersimpan otomatis meski halaman di-refresh.</li>
       </ul>
 
@@ -287,7 +287,6 @@
     let embedUrlAktif = null;
     let timerInterval = null;
     let cooldownDeteksi = false;
-    let blurTimer = null;
 
     document.getElementById("max-limit").textContent = MAKS_PELANGGARAN;
 
@@ -425,10 +424,6 @@
 
     function gantiLinkMapel() {
       ujianAktif = false;
-      if (blurTimer) {
-        clearTimeout(blurTimer);
-        blurTimer = null;
-      }
       if (timerInterval) {
         clearInterval(timerInterval);
         timerInterval = null;
@@ -502,10 +497,6 @@
       sesiTerkunci = true;
       simpanState();
 
-      if (blurTimer) {
-        clearTimeout(blurTimer);
-        blurTimer = null;
-      }
       if (timerInterval) clearInterval(timerInterval);
 
       document.getElementById("start-screen").style.display = "none";
@@ -591,24 +582,6 @@
     document.addEventListener("visibilitychange", () => {
       if (document.hidden && ujianAktif && !sesiTerkunci) {
         catatPelanggaran("Terdeteksi berpindah tab atau keluar dari halaman ujian.");
-      }
-    });
-
-    window.addEventListener("blur", () => {
-      if (!ujianAktif || sesiTerkunci) return;
-      if (blurTimer) clearTimeout(blurTimer);
-
-      blurTimer = setTimeout(() => {
-        // Jika fokus sudah kembali ke halaman dalam jeda singkat, anggap bukan perpindahan jendela nyata
-        if (!ujianAktif || sesiTerkunci || document.hidden || document.hasFocus()) return;
-        catatPelanggaran("Layar ujian kehilangan fokus (terdeteksi membuka jendela/aplikasi lain).");
-      }, 900);
-    });
-
-    window.addEventListener("focus", () => {
-      if (blurTimer) {
-        clearTimeout(blurTimer);
-        blurTimer = null;
       }
     });
 
