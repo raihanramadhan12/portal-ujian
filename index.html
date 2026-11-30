@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>Portal Ujian Mandiri Anti-Pindah Tab</title>
+  <title>Portal Ujian Mandiri - SMK Al-Muhajirin</title>
   <style>
     * {
       box-sizing: border-box;
@@ -100,7 +100,30 @@
       border-color: #ef4444;
     }
 
-    h1 { font-size: 20px; margin-bottom: 8px; }
+    .school-tag {
+      display: inline-block;
+      font-size: 11.5px;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      color: #93c5fd;
+      background: rgba(37, 99, 235, 0.18);
+      border: 1px solid rgba(96, 165, 250, 0.35);
+      padding: 4px 10px;
+      border-radius: 999px;
+      margin-bottom: 10px;
+    }
+
+    h1 { font-size: 20px; margin-bottom: 6px; }
+    .creator-text {
+      font-size: 12.5px;
+      color: #94a3b8;
+      margin-bottom: 14px;
+    }
+    .creator-text strong {
+      color: #e2e8f0;
+      font-weight: 600;
+    }
     p { font-size: 13.5px; line-height: 1.5; color: #cbd5e1; margin-bottom: 14px; }
 
     ul {
@@ -185,7 +208,9 @@
   <!-- LAYAR AWAL: TEMPEL LINK MANDIRI -->
   <div id="start-screen" class="overlay">
     <div class="card">
+      <div class="school-tag">SMK Al-Muhajirin</div>
       <h1>Portal Ujian Mandiri</h1>
+      <div class="creator-text">Pembuat: <strong>Raihan Ramadhan</strong></div>
       <p>Tempelkan link Google Forms yang diberikan pengawas, lalu mulai ujian dalam mode layar penuh.</p>
 
       <input
@@ -234,7 +259,7 @@
   <div id="top-bar">
     <span class="badge badge-warn">Pelanggaran: <span id="bar-violation">0</span></span>
     <span style="font-weight: 600; color: #94a3b8; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">
-      Mode Ujian Aktif
+      SMK Al-Muhajirin • Mode Ujian Aktif
     </span>
     <div class="top-right">
       <span class="badge badge-timer" id="timer-display">60:00</span>
