@@ -222,7 +222,7 @@
 
       <ul>
         <li>Aktifkan mode <b>Jangan Ganggu (Do Not Disturb)</b> sebelum mulai.</li>
-        <li>Pindah tab, keluar aplikasi, atau keluar layar penuh akan dicatat otomatis.</li>
+        <li>Pindah tab atau keluar dari aplikasi/browser akan dicatat otomatis.</li>
         <li>Jumlah pelanggaran dan sisa waktu tersimpan otomatis meski halaman di-refresh.</li>
       </ul>
 
@@ -235,7 +235,7 @@
   <div id="violation-screen" class="overlay danger">
     <div class="card">
       <h1>⚠️ Pelanggaran Terdeteksi!</h1>
-      <p id="violation-msg">Anda terdeteksi meninggalkan halaman ujian atau keluar dari mode layar penuh.</p>
+      <p id="violation-msg">Anda terdeteksi berpindah tab atau meninggalkan halaman ujian.</p>
       <p style="font-weight: 700; color: #fca5a5;">
         Total Pelanggaran: <span id="violation-count">0</span> / <span id="max-limit">3</span>
       </p>
@@ -582,12 +582,6 @@
     document.addEventListener("visibilitychange", () => {
       if (document.hidden && ujianAktif && !sesiTerkunci) {
         catatPelanggaran("Terdeteksi berpindah tab atau keluar dari halaman ujian.");
-      }
-    });
-
-    document.addEventListener("fullscreenchange", () => {
-      if (!document.fullscreenElement && ujianAktif && !sesiTerkunci) {
-        catatPelanggaran("Terdeteksi keluar dari mode layar penuh (Fullscreen).");
       }
     });
 
