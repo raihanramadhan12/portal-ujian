@@ -222,7 +222,7 @@
 
       <ul>
         <li>Aktifkan mode <b>Jangan Ganggu (Do Not Disturb)</b> sebelum mulai.</li>
-        <li>Pindah tab, keluar aplikasi, atau keluar layar penuh akan dicatat otomatis.</li>
+        <li>Pindah tab, buka jendela lain, keluar aplikasi, atau keluar layar penuh akan dicatat otomatis.</li>
         <li>Jumlah pelanggaran dan sisa waktu tersimpan otomatis meski halaman di-refresh.</li>
       </ul>
 
@@ -582,19 +582,25 @@
 
     document.addEventListener("visibilitychange", () => {
       if (document.hidden && ujianAktif) {
-        catatPelanggaran("Terdeteksi berpindah tab atau keluar dari aplikasi browser.");
+        catatPelanggaran("Terdeteksi berpindah tab atau keluar dari halaman ujian.");
       }
     });
 
     window.addEventListener("blur", () => {
-      if (ujianAktif && document.activeElement && document.activeElement.tagName !== "IFRAME") {
-        catatPelanggaran("Layar ujian kehilangan fokus (membuka jendela lain/split-screen).");
+      if (ujianAktif && !sesiTerkunci) {
+        catatPelanggaran("Layar ujian kehilangan fokus (terdeteksi membuka jendela/aplikasi lain).");
+      }
+    });
+
+    window.addEventListener("pagehide", () => {
+      if (ujianAktif && !sesiTerkunci) {
+        catatPelanggaran("Halaman ujian ditinggalkan atau ditutup.");
       }
     });
 
     document.addEventListener("fullscreenchange", () => {
-      if (!document.fullscreenElement && ujianAktif) {
-        catatPelanggaran("Anda keluar dari mode layar penuh (Fullscreen).");
+      if (!document.fullscreenElement && ujianAktif && !sesiTerkunci) {
+        catatPelanggaran("Terdeteksi keluar dari mode layar penuh (Fullscreen).");
       }
     });
 
