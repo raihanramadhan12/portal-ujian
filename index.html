@@ -1,0 +1,466 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Portal Ujian Mandiri Anti-Pindah Tab</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      -webkit-user-select: none;
+      user-select: none;
+    }
+
+    body, html {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background-color: #0f172a;
+      color: #f8fafc;
+    }
+
+    #top-bar {
+      display: none;
+      height: 44px;
+      background: #1e293b;
+      border-bottom: 1px solid #334155;
+      padding: 0 12px;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 12px;
+    }
+
+    .badge {
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-weight: 700;
+      white-space: nowrap;
+    }
+
+    .badge-timer { background: #0284c7; color: #ffffff; }
+    .badge-warn { background: #dc2626; color: #ffffff; }
+
+    .overlay {
+      position: fixed;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 20px;
+      z-index: 9999;
+      background: #0f172a;
+    }
+
+    .overlay.danger {
+      background: #7f1d1d;
+      display: none;
+    }
+
+    .card {
+      max-width: 440px;
+      width: 100%;
+      background: #1e293b;
+      padding: 24px;
+      border-radius: 14px;
+      border: 1px solid #334155;
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.45);
+    }
+
+    .overlay.danger .card {
+      background: #450a0a;
+      border-color: #ef4444;
+    }
+
+    h1 { font-size: 20px; margin-bottom: 8px; }
+    p { font-size: 13.5px; line-height: 1.5; color: #cbd5e1; margin-bottom: 14px; }
+
+    ul {
+      text-align: left;
+      font-size: 12.5px;
+      color: #e2e8f0;
+      margin: 0 auto 18px;
+      padding-left: 18px;
+      line-height: 1.55;
+    }
+
+    input[type="url"] {
+      width: 100%;
+      padding: 11px 12px;
+      border-radius: 8px;
+      border: 1px solid #475569;
+      background: #0f172a;
+      color: #f8fafc;
+      font-size: 13px;
+      margin-bottom: 12px;
+      -webkit-user-select: text;
+      user-select: text;
+    }
+
+    input[type="url"]:focus {
+      outline: 2px solid #3b82f6;
+      border-color: transparent;
+    }
+
+    button {
+      width: 100%;
+      padding: 12px 16px;
+      font-size: 14.5px;
+      font-weight: 700;
+      border: none;
+      border-radius: 8px;
+      cursor: pointer;
+      background: #2563eb;
+      color: #ffffff;
+    }
+
+    button:active { transform: scale(0.98); }
+    .btn-danger { background: #dc2626; }
+
+    .error-text {
+      color: #fca5a5;
+      font-size: 12px;
+      margin-top: 10px;
+      margin-bottom: 0;
+      display: none;
+    }
+
+    #exam-frame {
+      display: none;
+      width: 100%;
+      height: calc(100% - 44px);
+      border: none;
+      background: #ffffff;
+    }
+  </style>
+</head>
+<body oncontextmenu="return false;">
+
+  <!-- LAYAR AWAL: TEMPEL LINK MANDIRI -->
+  <div id="start-screen" class="overlay">
+    <div class="card">
+      <h1>Portal Ujian Mandiri</h1>
+      <p>Tempelkan link Google Forms yang diberikan pengawas, lalu mulai ujian dalam mode layar penuh.</p>
+
+      <input
+        id="input-link"
+        type="url"
+        placeholder="https://docs.google.com/forms/d/e/.../viewform"
+        autocomplete="off"
+      />
+
+      <ul>
+        <li>Aktifkan mode <b>Jangan Ganggu (Do Not Disturb)</b> sebelum mulai.</li>
+        <li>Pindah tab, keluar aplikasi, atau keluar layar penuh akan dicatat otomatis.</li>
+        <li>Jumlah pelanggaran dan sisa waktu tersimpan otomatis meski halaman di-refresh.</li>
+      </ul>
+
+      <button onclick="mulaiUjianMandiri()">Kunci & Mulai Ujian</button>
+      <p id="link-error" class="error-text"></p>
+    </div>
+  </div>
+
+  <!-- LAYAR PERINGATAN / KUNCI PERMANEN -->
+  <div id="violation-screen" class="overlay danger">
+    <div class="card">
+      <h1>⚠️ Pelanggaran Terdeteksi!</h1>
+      <p id="violation-msg">Anda terdeteksi meninggalkan halaman ujian atau keluar dari mode layar penuh.</p>
+      <p style="font-weight: 700; color: #fca5a5;">
+        Total Pelanggaran: <span id="violation-count">0</span> / <span id="max-limit">3</span>
+      </p>
+      <button id="resume-btn" class="btn-danger" onclick="kembaliKeUjian()">Kembali ke Ujian</button>
+    </div>
+  </div>
+
+  <!-- BAR STATUS ATAS -->
+  <div id="top-bar">
+    <span class="badge badge-warn">Pelanggaran: <span id="bar-violation">0</span></span>
+    <span style="font-weight: 600; color: #94a3b8; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">
+      Mode Ujian Aktif
+    </span>
+    <span class="badge badge-timer" id="timer-display">60:00</span>
+  </div>
+
+  <!-- FRAME GOOGLE FORMS -->
+  <iframe id="exam-frame" src="" title="Formulir Ujian"></iframe>
+
+  <script>
+    // ================= KONFIGURASI UTAMA =================
+    const DURASI_MENIT = 60;      // Durasi ujian per sesi (menit)
+    const MAKS_PELANGGARAN = 3;   // Batas pelanggaran sebelum dikunci permanen
+    const STORAGE_PREFIX = "portal_ujian_v1_";
+    // =====================================================
+
+    let ujianAktif = false;
+    let jumlahPelanggaran = 0;
+    let sisaDetik = DURASI_MENIT * 60;
+    let waktuBerakhirMs = null;
+    let sesiTerkunci = false;
+    let storageKey = null;
+    let embedUrlAktif = null;
+    let timerInterval = null;
+    let cooldownDeteksi = false;
+
+    document.getElementById("max-limit").textContent = MAKS_PELANGGARAN;
+
+    function normalisasiLinkGoogleForm(rawUrl) {
+      let urlObj;
+      try {
+        urlObj = new URL(rawUrl.trim());
+      } catch {
+        return null;
+      }
+
+      if (urlObj.protocol !== "https:") return null;
+      if (!urlObj.hostname.endsWith("docs.google.com") || !urlObj.pathname.includes("/forms/")) {
+        return null;
+      }
+
+      let cleanPath = urlObj.pathname;
+      if (!cleanPath.endsWith("/viewform")) {
+        cleanPath = cleanPath.replace(/\/(viewform|edit|formResponse).*$/, "/viewform");
+      }
+
+      urlObj.pathname = cleanPath;
+      urlObj.searchParams.set("embedded", "true");
+
+      // Ekstrak ID unik form untuk kunci localStorage
+      const matchId = cleanPath.match(/\/forms\/(?:d\/e\/|d\/)([^/]+)/);
+      const formId = matchId ? matchId[1] : btoa(cleanPath).slice(0, 24);
+
+      return {
+        embedUrl: urlObj.toString(),
+        key: STORAGE_PREFIX + formId
+      };
+    }
+
+    function simpanState() {
+      if (!storageKey) return;
+      const state = {
+        embedUrl: embedUrlAktif,
+        jumlahPelanggaran,
+        waktuBerakhirMs,
+        sesiTerkunci
+      };
+      try {
+        localStorage.setItem(storageKey, JSON.stringify(state));
+        localStorage.setItem(STORAGE_PREFIX + "last_key", storageKey);
+      } catch {
+        // Abaikan jika penyimpanan penuh atau diblokir browser
+      }
+    }
+
+    function muatState(key) {
+      try {
+        const raw = localStorage.getItem(key);
+        return raw ? JSON.parse(raw) : null;
+      } catch {
+        return null;
+      }
+    }
+
+    function mintaFullscreen() {
+      const elem = document.documentElement;
+      if (elem.requestFullscreen) {
+        elem.requestFullscreen().catch(() => {});
+      } else if (elem.webkitRequestFullscreen) {
+        elem.webkitRequestFullscreen();
+      }
+    }
+
+    function perbaruiTampilanAngka() {
+      document.getElementById("violation-count").textContent = jumlahPelanggaran;
+      document.getElementById("bar-violation").textContent = jumlahPelanggaran;
+
+      const detikAman = Math.max(0, sisaDetik);
+      const menit = String(Math.floor(detikAman / 60)).padStart(2, "0");
+      const detik = String(detikAman % 60).padStart(2, "0");
+      document.getElementById("timer-display").textContent = `${menit}:${detik}`;
+    }
+
+    function mulaiUjianMandiri() {
+      const rawLink = document.getElementById("input-link").value;
+      const errEl = document.getElementById("link-error");
+      const parsed = normalisasiLinkGoogleForm(rawLink);
+
+      if (!parsed) {
+        errEl.textContent = "Link tidak valid. Gunakan tautan resmi Google Forms (https://docs.google.com/forms/...).";
+        errEl.style.display = "block";
+        return;
+      }
+
+      errEl.style.display = "none";
+      storageKey = parsed.key;
+      embedUrlAktif = parsed.embedUrl;
+
+      const saved = muatState(storageKey);
+      if (saved) {
+        jumlahPelanggaran = Number(saved.jumlahPelanggaran) || 0;
+        waktuBerakhirMs = Number(saved.waktuBerakhirMs) || (Date.now() + DURASI_MENIT * 60 * 1000);
+        sesiTerkunci = Boolean(saved.sesiTerkunci);
+      } else {
+        jumlahPelanggaran = 0;
+        waktuBerakhirMs = Date.now() + DURASI_MENIT * 60 * 1000;
+        sesiTerkunci = false;
+        simpanState();
+      }
+
+      sisaDetik = Math.max(0, Math.floor((waktuBerakhirMs - Date.now()) / 1000));
+      perbaruiTampilanAngka();
+
+      if (sesiTerkunci || sisaDetik <= 0 || jumlahPelanggaran >= MAKS_PELANGGARAN) {
+        kunciPermanen(
+          sesiTerkunci
+            ? "Sesi ujian ini telah terkunci permanen dan tersimpan di perangkat Anda."
+            : "Waktu ujian telah habis."
+        );
+        return;
+      }
+
+      mintaFullscreen();
+      aktifkanTampilanUjian();
+      mulaiTimer();
+    }
+
+    function aktifkanTampilanUjian() {
+      const frame = document.getElementById("exam-frame");
+      if (frame && frame.src !== embedUrlAktif) {
+        frame.src = embedUrlAktif;
+      }
+      document.getElementById("start-screen").style.display = "none";
+      document.getElementById("violation-screen").style.display = "none";
+      document.getElementById("top-bar").style.display = "flex";
+      if (frame) frame.style.display = "block";
+      ujianAktif = true;
+    }
+
+    function mulaiTimer() {
+      if (timerInterval) clearInterval(timerInterval);
+      timerInterval = setInterval(() => {
+        sisaDetik = Math.max(0, Math.floor((waktuBerakhirMs - Date.now()) / 1000));
+        perbaruiTampilanAngka();
+
+        if (sisaDetik <= 0) {
+          clearInterval(timerInterval);
+          kunciPermanen("Waktu ujian telah habis. Silakan lapor kepada pengawas.");
+        }
+      }, 1000);
+    }
+
+    function catatPelanggaran(alasan) {
+      if (!ujianAktif || sesiTerkunci || cooldownDeteksi) return;
+
+      cooldownDeteksi = true;
+      setTimeout(() => { cooldownDeteksi = false; }, 1500);
+
+      jumlahPelanggaran++;
+      perbaruiTampilanAngka();
+      simpanState();
+
+      document.getElementById("violation-msg").textContent = alasan;
+      const frame = document.getElementById("exam-frame");
+      if (frame) frame.style.display = "none";
+      document.getElementById("violation-screen").style.display = "flex";
+
+      if (jumlahPelanggaran >= MAKS_PELANGGARAN) {
+        kunciPermanen("Batas maksimal pelanggaran tercapai. Ujian Anda dikunci permanen.");
+      }
+    }
+
+    function kembaliKeUjian() {
+      if (sesiTerkunci || jumlahPelanggaran >= MAKS_PELANGGARAN) return;
+      mintaFullscreen();
+      document.getElementById("violation-screen").style.display = "none";
+      const frame = document.getElementById("exam-frame");
+      if (frame) frame.style.display = "block";
+    }
+
+    function kunciPermanen(pesan) {
+      ujianAktif = false;
+      sesiTerkunci = true;
+      simpanState();
+
+      if (timerInterval) clearInterval(timerInterval);
+
+      document.getElementById("start-screen").style.display = "none";
+      document.getElementById("top-bar").style.display = "flex";
+
+      const frame = document.getElementById("exam-frame");
+      if (frame) frame.remove();
+
+      document.getElementById("violation-msg").textContent = pesan;
+      const btn = document.getElementById("resume-btn");
+      btn.textContent = "Akses Ujian Dikunci Permanen";
+      btn.disabled = true;
+      btn.style.opacity = "0.6";
+      document.getElementById("violation-screen").style.display = "flex";
+    }
+
+    // Pulihkan otomatis jika halaman di-refresh saat ujian sudah berjalan
+    window.addEventListener("DOMContentLoaded", () => {
+      try {
+        const lastKey = localStorage.getItem(STORAGE_PREFIX + "last_key");
+        if (!lastKey) return;
+        const saved = muatState(lastKey);
+        if (!saved || !saved.embedUrl) return;
+
+        storageKey = lastKey;
+        embedUrlAktif = saved.embedUrl;
+        jumlahPelanggaran = Number(saved.jumlahPelanggaran) || 0;
+        waktuBerakhirMs = Number(saved.waktuBerakhirMs) || 0;
+        sesiTerkunci = Boolean(saved.sesiTerkunci);
+        sisaDetik = Math.max(0, Math.floor((waktuBerakhirMs - Date.now()) / 1000));
+        perbaruiTampilanAngka();
+
+        if (sesiTerkunci || sisaDetik <= 0 || jumlahPelanggaran >= MAKS_PELANGGARAN) {
+          kunciPermanen(
+            sesiTerkunci
+              ? "Sesi ujian ini telah terkunci permanen."
+              : "Waktu ujian telah habis."
+          );
+          return;
+        }
+
+        // Hitung refresh halaman sebagai pelanggaran jika sesi sedang aktif
+        aktifkanTampilanUjian();
+        mulaiTimer();
+        catatPelanggaran("Halaman dimuat ulang (refresh) saat sesi ujian berlangsung.");
+      } catch {
+        // Abaikan error storage
+      }
+    });
+
+    document.addEventListener("visibilitychange", () => {
+      if (document.hidden && ujianAktif) {
+        catatPelanggaran("Terdeteksi berpindah tab atau keluar dari aplikasi browser.");
+      }
+    });
+
+    window.addEventListener("blur", () => {
+      if (ujianAktif && document.activeElement && document.activeElement.tagName !== "IFRAME") {
+        catatPelanggaran("Layar ujian kehilangan fokus (membuka jendela lain/split-screen).");
+      }
+    });
+
+    document.addEventListener("fullscreenchange", () => {
+      if (!document.fullscreenElement && ujianAktif) {
+        catatPelanggaran("Anda keluar dari mode layar penuh (Fullscreen).");
+      }
+    });
+
+    document.addEventListener("keydown", (e) => {
+      if (
+        e.key === "F12" ||
+        (e.ctrlKey && ["c", "u", "s", "p", "i", "j"].includes(e.key.toLowerCase()))
+      ) {
+        e.preventDefault();
+      }
+    });
+  </script>
+</body>
+</html>
